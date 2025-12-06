@@ -1,4 +1,24 @@
-import { Image, StyleSheet, View, useColorScheme } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  View,
+  useColorScheme,
+  SafeAreaView,
+  Text,
+  ScrollView,
+  Pressable,
+  FlatList,
+} from "react-native";
+import { Plus, Search } from "lucide-react-native";
+import { colors } from "@/lib/theme";
+import { useThemeStore } from "@/store/themeStore";
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { TextInput } from "@/components/TextInput";
+import { Badge } from "@/components/Badge";
+import { ProgressBar } from "@/components/ProgressBar";
+import CustomButton from "@/components/CustomButton";
+import { router } from "expo-router";
 
 import { ParallaxScrollView } from "@/components/ParallaxScrollView";
 import { ThemedButton } from "@/components/ThemedButton";
@@ -9,321 +29,372 @@ import { useEffect, useState } from "react";
 import { createAuth } from "thirdweb/auth";
 import { baseSepolia, ethereum } from "thirdweb/chains";
 import {
-	ConnectButton,
-	ConnectEmbed,
-	lightTheme,
-	useActiveAccount,
-	useActiveWallet,
-	useConnect,
-	useDisconnect,
+  ConnectButton,
+  ConnectEmbed,
+  lightTheme,
+  useActiveAccount,
+  useActiveWallet,
+  useConnect,
+  useDisconnect,
 } from "thirdweb/react";
 import { shortenAddress } from "thirdweb/utils";
 import { createWallet } from "thirdweb/wallets";
 import {
-	getUserEmail,
-	hasStoredPasskey,
-	inAppWallet,
+  getUserEmail,
+  hasStoredPasskey,
+  inAppWallet,
 } from "thirdweb/wallets/in-app";
 
 const wallets = [
-	inAppWallet({
-		auth: {
-			options: [
-				"google",
-				"facebook",
-				"discord",
-				"telegram",
-				"email",
-				"phone",
-				"passkey",
-			],
-			passkeyDomain: "thirdweb.com",
-		},
-		smartAccount: {
-			chain: baseSepolia,
-			sponsorGas: true,
-		},
-	}),
-	createWallet("io.metamask"),
-	createWallet("com.coinbase.wallet", {
-		appMetadata: {
-			name: "Thirdweb RN Demo",
-		},
-		mobileConfig: {
-			callbackURL: "com.thirdweb.demo://",
-		},
-		walletConfig: {
-			options: "smartWalletOnly",
-		},
-	}),
-	createWallet("me.rainbow"),
-	createWallet("com.trustwallet.app"),
-	createWallet("io.zerion.wallet"),
+  inAppWallet({
+    auth: {
+      options: [
+        "google",
+        "facebook",
+        "discord",
+        "telegram",
+        "email",
+        "phone",
+        "passkey",
+      ],
+      passkeyDomain: "thirdweb.com",
+    },
+    smartAccount: {
+      chain: baseSepolia,
+      sponsorGas: true,
+    },
+  }),
+  createWallet("io.metamask"),
+  createWallet("com.coinbase.wallet", {
+    appMetadata: {
+      name: "Thirdweb RN Demo",
+    },
+    mobileConfig: {
+      callbackURL: "com.thirdweb.demo://",
+    },
+    walletConfig: {
+      options: "smartWalletOnly",
+    },
+  }),
+  createWallet("me.rainbow"),
+  createWallet("com.trustwallet.app"),
+  createWallet("io.zerion.wallet"),
 ];
 
 const thirdwebAuth = createAuth({
-	domain: "localhost:3000",
-	client,
+  domain: "localhost:3000",
+  client,
 });
 
 // fake login state, this should be returned from the backend
 let isLoggedIn = false;
 
+const mockTasks = [
+  {
+    id: "1",
+    title: "Water the seedlings",
+    description: "Daily watering cycle",
+    dueDate: "Today",
+    priority: "high",
+  },
+  {
+    id: "2",
+    title: "Check soil pH levels",
+    description: "Monthly soil testing",
+    dueDate: "Tomorrow",
+    priority: "medium",
+  },
+  {
+    id: "3",
+    title: "Apply organic fertilizer",
+    description: "Weekly fertilizer application",
+    dueDate: "In 3 days",
+    priority: "medium",
+  },
+];
+
+const mockBatches = [
+  {
+    id: "1",
+    name: "Heirloom Tomatoes",
+    cropType: "Tomatoes",
+    status: "growth",
+    growthPercentage: 75,
+    imageUrl:
+      "https://images.pexels.com/photos/5633489/pexels-photo-5633489.jpeg",
+  },
+  {
+    id: "2",
+    name: "Organic Carrots",
+    cropType: "Carrots",
+    status: "planting",
+    growthPercentage: 45,
+    imageUrl:
+      "https://images.pexels.com/photos/4428516/pexels-photo-4428516.jpeg",
+  },
+  {
+    id: "3",
+    name: "Dinosaur Kale",
+    cropType: "Greens",
+    status: "seedling",
+    growthPercentage: 20,
+    imageUrl:
+      "https://images.pexels.com/photos/5407882/pexels-photo-5407882.jpeg",
+  },
+];
+
 export default function HomeScreen() {
-	const account = useActiveAccount();
-	const theme = useColorScheme();
-	return (
-		<ParallaxScrollView
-			headerBackgroundColor={{ light: "#A1CEDC", dark: "#1D3D47" }}
-			headerImage={
-				<Image
-					source={require("@/assets/images/title.png")}
-					style={styles.reactLogo}
-				/>
-			}
-		>
-			<ThemedView style={styles.titleContainer}>
-				<ThemedText type="title">Connecting Wallets</ThemedText>
-			</ThemedView>
-			<View style={{ gap: 2 }}>
-				<ThemedText type="subtitle">{`<ConnectButton />`}</ThemedText>
-				<ThemedText type="subtext">
-					Configurable button + modal, handles both connection and connected
-					state. Example below has Smart Accounts + sponsored transactions
-					enabled.
-				</ThemedText>
-			</View>
-			<ConnectButton
-				client={client}
-				theme={theme || "dark"}
-				wallets={wallets}
-				chain={ethereum}
-			/>
-			<View style={{ gap: 2 }}>
-				<ThemedText type="subtitle">{`Themed <ConnectButton />`}</ThemedText>
-				<ThemedText type="subtext">
-					Styled the Connect Button to match your app.
-				</ThemedText>
-			</View>
-			<ConnectButton
-				client={client}
-				chain={ethereum}
-				theme={lightTheme({
-					colors: {
-						primaryButtonBg: "#1e8449",
-						modalBg: "#1e8449",
-						borderColor: "#196f3d",
-						accentButtonBg: "#196f3d",
-						primaryText: "#ffffff",
-						secondaryIconColor: "#a7b8b9",
-						secondaryText: "#a7b8b9",
-						secondaryButtonBg: "#196f3d",
-					},
-				})}
-				wallets={[
-					createWallet("io.metamask"),
-					createWallet("com.coinbase.wallet"),
-					createWallet("me.rainbow"),
-					createWallet("com.trustwallet.app"),
-					createWallet("io.zerion.wallet"),
-					createWallet("xyz.argent"),
-					createWallet("com.okex.wallet"),
-					createWallet("com.zengo"),
-				]}
-				connectButton={{
-					label: "Sign in to ✨ MyApp",
-				}}
-				connectModal={{
-					title: "✨ MyApp Login",
-				}}
-			/>
-			<View style={{ height: 16 }} />
-			<View style={{ gap: 2 }}>
-				<ThemedText type="subtitle">{`<ConnectEmbed />`}</ThemedText>
-				<ThemedText type="subtext">
-					Embeddable connection component in any screen. Example below is
-					configured with a specific list of EOAs + SIWE.
-				</ThemedText>
-			</View>
-			<ConnectEmbed
-				client={client}
-				theme={theme || "dark"}
-				chain={ethereum}
-				wallets={wallets}
-				auth={{
-					async doLogin(params) {
-						// fake delay
-						await new Promise((resolve) => setTimeout(resolve, 2000));
-						const verifiedPayload = await thirdwebAuth.verifyPayload(params);
-						isLoggedIn = verifiedPayload.valid;
-					},
-					async doLogout() {
-						isLoggedIn = false;
-					},
-					async getLoginPayload(params) {
-						return thirdwebAuth.generatePayload(params);
-					},
-					async isLoggedIn(address) {
-						return isLoggedIn;
-					},
-				}}
-			/>
-			{account && (
-				<ThemedText type="subtext">
-					ConnectEmbed does not render when connected, use the `onConnect` prop
-					to navigate to a new screen instead.
-				</ThemedText>
-			)}
-			<View style={{ height: 16 }} />
-			<View style={{ gap: 2 }}>
-				<ThemedText type="subtitle">{`useConnect()`}</ThemedText>
-				<ThemedText type="subtext">
-					Hooks to build your own UI. Example below connects to a smart Google
-					account or metamask EOA.
-				</ThemedText>
-			</View>
-			<CustomConnectUI />
-		</ParallaxScrollView>
-	);
+  const isDark = useThemeStore((state) => state.isDark());
+  const theme = isDark ? colors.dark : colors.light;
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const statusColors: any = {
+    seedling: "info",
+    planting: "warning",
+    growth: "primary",
+    harvest: "success",
+  };
+
+  const submit = async () => {
+    setIsSubmitting(true);
+
+    router.replace({
+      pathname: "/verify",
+      params: {
+        limit: "24",
+        userEmail: "email",
+      },
+    });
+
+    setIsSubmitting(false);
+  };
+
+  const filteredBatches = mockBatches.filter(
+    (batch) =>
+      batch.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      batch.cropType.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const renderTaskItem = ({ item }: any) => (
+    <Card style={{ marginBottom: 12 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: "600",
+              color: theme.text,
+              marginBottom: 4,
+            }}
+          >
+            {item.title}
+          </Text>
+          <Text
+            style={{
+              fontSize: 14,
+              color: theme.textSecondary,
+              marginBottom: 8,
+            }}
+          >
+            {item.description}
+          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <Text style={{ fontSize: 12, color: theme.textTertiary }}>
+              {item.dueDate}
+            </Text>
+            <Badge
+              label={
+                item.priority.charAt(0).toUpperCase() + item.priority.slice(1)
+              }
+              variant="primary"
+              size="sm"
+            />
+          </View>
+        </View>
+      </View>
+    </Card>
+  );
+
+  const renderBatchItem = ({ item }: any) => (
+    <Card style={{ marginBottom: 12 }} elevation="md">
+      <View className="w-full" style={{ flexDirection: "row" }}>
+        <Image
+          source={{ uri: item.imageUrl }}
+          style={{ width: 60, height: 60, borderRadius: 8, marginRight: 12 }}
+        />
+        <View style={{ flex: 1 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+            }}
+          >
+            <View>
+              <Text
+                style={{ fontSize: 16, fontWeight: "600", color: theme.text }}
+              >
+                {item.name}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: theme.textSecondary,
+                  marginTop: 2,
+                }}
+              >
+                {item.cropType}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: theme.textSecondary,
+                  marginTop: 2,
+                }}
+              >
+                Grow date
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+      <View className="bars">
+        <View className="mini-barl">
+          <ProgressBar progress={item.growthPercentage} showLabel height={6} />
+        </View>
+        <View className="mini-barl">
+          <ProgressBar progress={item.growthPercentage} showLabel height={6} />
+        </View>
+        <View className="mini-barl">
+          <ProgressBar progress={item.growthPercentage} showLabel height={6} />
+        </View>
+        <View className="mini-barl">
+          <ProgressBar progress={item.growthPercentage} showLabel height={6} />
+        </View>
+      </View>
+      <CustomButton
+        title="View Details"
+        isLoading={isSubmitting}
+        onPress={submit}
+      />
+    </Card>
+  );
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
+      <ScrollView
+        style={{ flex: 1, paddingHorizontal: 16 }}
+        contentContainerStyle={{ paddingVertical: 20 }}
+      >
+        <Text
+          style={{
+            fontSize: 28,
+            fontWeight: "700",
+            color: theme.text,
+            marginBottom: 8,
+          }}
+        >
+          Dashboard
+        </Text>
+
+        <View className="banner">
+          <Text
+            style={{
+              fontSize: 28,
+              fontWeight: "700",
+              color: theme.text,
+              marginBottom: 8,
+            }}
+          >
+            Summary
+          </Text>
+
+          <Text className="base-regular text-gray-100">
+            Yoh have 3 Active markets, 1 Pending and 2 Completed.
+          </Text>
+        </View>
+
+        <Text
+          style={{
+            fontSize: 18,
+            fontWeight: "600",
+            color: theme.text,
+            marginBottom: 12,
+          }}
+        >
+          Pending Tasks
+        </Text>
+        <FlatList
+          data={mockTasks}
+          renderItem={renderTaskItem}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          style={{ marginBottom: 24 }}
+        />
+
+        <Text
+          style={{
+            fontSize: 18,
+            fontWeight: "600",
+            color: theme.text,
+            marginBottom: 12,
+          }}
+        >
+          Your Batches
+        </Text>
+
+        <TextInput
+          placeholder="Search batches..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          icon={<Search size={20} color={theme.primary} />}
+          style={{ marginBottom: 16 }}
+        />
+
+        <FlatList
+          data={filteredBatches}
+          renderItem={renderBatchItem}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+        />
+      </ScrollView>
+
+      <View
+        style={{
+          position: "absolute",
+          bottom: 80,
+          right: 20,
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          backgroundColor: theme.primary,
+          justifyContent: "center",
+          alignItems: "center",
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.3,
+          shadowRadius: 4.65,
+          elevation: 8,
+        }}
+      >
+        <Pressable>
+          <Plus size={28} color="#FFFFFF" />
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
 }
-
-const CustomConnectUI = () => {
-	const wallet = useActiveWallet();
-	const account = useActiveAccount();
-	const [email, setEmail] = useState<string | undefined>();
-	const { disconnect } = useDisconnect();
-	useEffect(() => {
-		if (wallet && wallet.id === "inApp") {
-			getUserEmail({ client }).then(setEmail);
-		}
-	}, [wallet]);
-
-	return wallet && account ? (
-		<View>
-			<ThemedText>Connected as {shortenAddress(account.address)}</ThemedText>
-			{email && <ThemedText type="subtext">{email}</ThemedText>}
-			<View style={{ height: 16 }} />
-			<ThemedButton onPress={() => disconnect(wallet)} title="Disconnect" />
-		</View>
-	) : (
-		<>
-			<ConnectWithGoogle />
-			<ConnectWithMetaMask />
-			<ConnectWithPasskey />
-		</>
-	);
-};
-
-const ConnectWithGoogle = () => {
-	const { connect, isConnecting } = useConnect();
-	return (
-		<ThemedButton
-			title="Connect with Google"
-			loading={isConnecting}
-			loadingTitle="Connecting..."
-			onPress={() => {
-				connect(async () => {
-					const w = inAppWallet({
-						smartAccount: {
-							chain,
-							sponsorGas: true,
-						},
-					});
-					await w.connect({
-						client,
-						strategy: "google",
-					});
-					return w;
-				});
-			}}
-		/>
-	);
-};
-
-const ConnectWithMetaMask = () => {
-	const { connect, isConnecting } = useConnect();
-	return (
-		<ThemedButton
-			title="Connect with MetaMask"
-			variant="secondary"
-			loading={isConnecting}
-			loadingTitle="Connecting..."
-			onPress={() => {
-				connect(async () => {
-					const w = createWallet("io.metamask");
-					await w.connect({
-						client,
-					});
-					return w;
-				});
-			}}
-		/>
-	);
-};
-
-const ConnectWithPasskey = () => {
-	const { connect } = useConnect();
-	return (
-		<ThemedButton
-			title="Login with Passkey"
-			onPress={() => {
-				connect(async () => {
-					const hasPasskey = await hasStoredPasskey(client);
-					const w = inAppWallet({
-						auth: {
-							options: ["passkey"],
-							passkeyDomain: "thirdweb.com",
-						},
-					});
-					await w.connect({
-						client,
-						strategy: "passkey",
-						type: hasPasskey ? "sign-in" : "sign-up",
-					});
-					return w;
-				});
-			}}
-		/>
-	);
-};
-
-const styles = StyleSheet.create({
-	titleContainer: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-	},
-	stepContainer: {
-		gap: 8,
-		marginBottom: 8,
-	},
-	reactLogo: {
-		height: "100%",
-		width: "100%",
-		bottom: 0,
-		left: 0,
-		position: "absolute",
-	},
-	rowContainer: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: 24,
-		justifyContent: "space-evenly",
-	},
-	tableContainer: {
-		width: "100%",
-	},
-	tableRow: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		marginBottom: 4,
-	},
-	leftColumn: {
-		flex: 1,
-		textAlign: "left",
-	},
-	rightColumn: {
-		flex: 1,
-		textAlign: "right",
-	},
-});

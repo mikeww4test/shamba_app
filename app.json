@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "thirdweb playground",
-    "slug": "thirdweb-playground",
+    "name": "farmchain network",
+    "slug": "farmchain-network",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -34,7 +34,10 @@
             "scheme": "https",
             "host": "thirdweb.com"
           },
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -47,7 +50,11 @@
       [
         "expo-router",
         {
-          "asyncRoutes": { "android": false, "ios": false, "default": "development" }
+          "asyncRoutes": {
+            "android": false,
+            "ios": false,
+            "default": "development"
+          }
         }
       ],
       [
@@ -60,7 +67,10 @@
             "extraPods": [
               {
                 "name": "OpenSSL-Universal",
-                "configurations": ["Release", "Debug"],
+                "configurations": [
+                  "Release",
+                  "Debug"
+                ],
                 "modular_headers": true,
                 "version": "3.3.2000"
               }
@@ -74,9 +84,16 @@
     },
     "extra": {
       "eas": {
-        "projectId": "d1d7acaf-b44a-4425-af35-620596448499"
+        "projectId": "b7c2c406-e05c-48df-9062-faead6ab47b1"
+      },
+      "router": {
+        "asyncRoutes": {
+          "android": false,
+          "ios": false,
+          "default": "development"
+        }
       }
     },
-    "owner": "thirdweb"
+    "owner": "mikey101"
   }
 }
